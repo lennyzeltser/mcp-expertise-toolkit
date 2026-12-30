@@ -443,7 +443,10 @@ When you customize the server, keep these in place:
 
 - Keep `@modelcontextprotocol/sdk` at 1.32 or newer, and keep the `maxToolInputElements` option on the `McpServer` constructor in `src/index.ts`. Without that option, the SDK validates every element of an oversized array before any limit applies, so an attacker can exhaust the Durable Object's memory with one request under the 4 MiB body cap. If you add a tool that accepts larger arrays or nested objects, raise the cap to just above your largest legitimate call.
 - Bound every tool argument in its Zod schema: an enum where the values are known, and `.max()` on every string and array.
-- The `agents` package lists exact versions of the MCP SDK packages as peer dependencies. When you bump `agents`, move `@modelcontextprotocol/sdk` to the version it lists (bun warns on a mismatch, npm refuses to install), and keep that version at 1.32 or newer.
+- The `agents` package accepts one exact version of `@modelcontextprotocol/sdk`. When you bump `agents`, move the SDK to the version it lists in its peer dependencies, even if a newer SDK is available. Keep that version at 1.32 or newer. On a mismatch, npm refuses to install and bun installs without a warning.
+- Keep `@modelcontextprotocol/server` in `package.json`. The `agents/mcp` module imports it, and `agents` stopped installing it in version 0.31.
+- Keep `compatibility_date` in `wrangler.jsonc` at 2025-05-05 or later. Recent `agents` versions use `WeakRef`, which isn't available in Workers before that date, and every `/mcp` request fails without it.
+- After you bump `agents`, start `bun run dev` and connect a client to `/mcp`. The type check and unit tests don't load the real `agents/mcp` module, so they pass even when the Worker can't build or answer.
 - Point clients at `/mcp`. Over the legacy `/sse` endpoint, the server accepts tool calls before a session is initialized, so keep that endpoint only for clients that cannot use `/mcp`.
 
 ---
